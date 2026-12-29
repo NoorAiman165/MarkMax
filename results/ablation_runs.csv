@@ -1,0 +1,81 @@
+run,planner,marks,success
+1,EDF,14.087,14.1
+2,EDF,14.035,13.4
+3,EDF,12.983,13.5
+4,EDF,13.644,13.8
+5,EDF,12.717,12.2
+6,EDF,13.741,13.1
+7,EDF,14.432,14.6
+8,EDF,11.419,11.4
+9,EDF,15.547,15.2
+10,EDF,17.26,16.1
+1,EDF+history,87.441,87.9
+2,EDF+history,89.341,89.7
+3,EDF+history,90.954,90.8
+4,EDF+history,88.757,89.1
+5,EDF+history,89.09,88.9
+6,EDF+history,91.437,91.6
+7,EDF+history,90.313,90.8
+8,EDF+history,88.884,88.9
+9,EDF+history,89.886,89.9
+10,EDF+history,88.178,88.4
+1,Greedy,13.581,13.2
+2,Greedy,13.341,12.5
+3,Greedy,12.228,12.3
+4,Greedy,12.764,12.3
+5,Greedy,12.378,11.4
+6,Greedy,13.129,12.3
+7,Greedy,13.715,13.5
+8,Greedy,10.703,10.3
+9,Greedy,14.847,14.0
+10,Greedy,16.801,15.3
+1,Greedy+repair,14.221,14.2
+2,Greedy+repair,13.978,13.3
+3,Greedy+repair,12.886,13.4
+4,Greedy+repair,13.644,13.8
+5,Greedy+repair,12.842,12.3
+6,Greedy+repair,13.741,13.1
+7,Greedy+repair,14.432,14.6
+8,Greedy+repair,11.419,11.4
+9,Greedy+repair,15.547,15.2
+10,Greedy+repair,17.26,16.1
+1,Greedy+history,80.645,75.6
+2,Greedy+history,82.968,78.6
+3,Greedy+history,83.148,78.6
+4,Greedy+history,81.787,77.0
+5,Greedy+history,82.452,78.5
+6,Greedy+history,83.083,78.0
+7,Greedy+history,82.5,78.4
+8,Greedy+history,80.506,76.0
+9,Greedy+history,83.283,78.4
+10,Greedy+history,81.892,76.9
+1,MarkMax,90.01,88.5
+2,MarkMax,91.393,90.3
+3,MarkMax,92.266,91.0
+4,MarkMax,90.07,88.8
+5,MarkMax,91.133,89.6
+6,MarkMax,93.282,91.9
+7,MarkMax,91.508,90.6
+8,MarkMax,90.546,88.9
+9,MarkMax,91.632,90.1
+10,MarkMax,90.946,89.2
+1,Best subset (history),90.051,88.3
+2,Best subset (history),91.38,90.1
+3,Best subset (history),92.463,91.0
+4,Best subset (history),90.161,88.7
+5,Best subset (history),91.104,89.3
+6,Best subset (history),93.494,91.8
+7,Best subset (history),91.547,90.5
+8,Best subset (history),90.607,88.9
+9,Best subset (history),91.632,90.0
+10,Best subset (history),90.951,89.0
+1,Oracle (true hours),97.87,96.8
+2,Oracle (true hours),98.465,97.5
+3,Oracle (true hours),98.422,97.5
+4,Oracle (true hours),98.444,97.7
+5,Oracle (true hours),98.342,97.4
+6,Oracle (true hours),98.885,97.8
+7,Oracle (true hours),98.646,98.0
+8,Oracle (true hours),98.36,97.1
+9,Oracle (true hours),98.137,97.2
+10,Oracle (true hours),98.246,97.1

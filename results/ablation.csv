@@ -1,0 +1,9 @@
+planner,marks_mean,marks_ci,success_mean,success_ci,approved_mean,approved_ci,false_ok_mean,false_ok_ci
+EDF,13.99,1.14,13.74,0.98,98.05,0.49,98.05,0.49
+EDF+history,89.43,0.88,89.6,0.84,78.75,2.45,19.05,1.59
+Greedy,13.35,1.17,12.71,0.99,59.5,1.45,59.5,1.45
+Greedy+repair,14.0,1.14,13.74,0.98,98.05,0.49,98.05,0.49
+Greedy+history,82.23,0.72,77.6,0.81,28.95,2.46,7.05,1.44
+MarkMax,91.28,0.71,89.89,0.78,78.75,2.45,19.05,1.59
+Best subset (history),91.34,0.75,89.76,0.8,78.75,2.45,19.05,1.59
+Oracle (true hours),98.38,0.2,97.41,0.26,87.2,1.53,0.0,0.0

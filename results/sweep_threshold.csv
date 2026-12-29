@@ -1,0 +1,26 @@
+threshold,planner,marks_mean,marks_ci,success_mean,success_ci
+0.8,EDF+history,95.77,0.76,95.86,0.83
+0.8,Greedy,31.74,2.14,30.36,1.83
+0.8,Greedy+history,88.27,0.91,83.5,1.11
+0.8,MarkMax,97.04,0.49,95.48,0.59
+0.8,Oracle (true hours),99.19,0.29,98.74,0.39
+0.85,EDF+history,95.14,0.86,95.28,0.93
+0.85,Greedy,21.57,2.0,20.34,1.81
+0.85,Greedy+history,87.7,1.01,82.82,1.19
+0.85,MarkMax,96.75,0.59,95.18,0.66
+0.85,Oracle (true hours),98.78,0.3,98.14,0.4
+0.9,EDF+history,89.14,1.08,89.48,1.05
+0.9,Greedy,12.94,1.89,12.32,1.62
+0.9,Greedy+history,81.92,1.19,77.4,1.21
+0.9,MarkMax,90.91,0.91,89.56,0.87
+0.9,Oracle (true hours),98.2,0.4,97.2,0.46
+0.95,EDF+history,70.61,1.79,70.8,1.45
+0.95,Greedy,6.79,1.22,6.34,1.01
+0.95,Greedy+history,65.01,1.96,61.24,1.48
+0.95,MarkMax,72.17,1.8,70.86,1.41
+0.95,Oracle (true hours),97.54,0.48,96.2,0.62
+1.0,EDF+history,46.93,2.13,47.14,2.04
+1.0,Greedy,1.45,0.36,1.32,0.23
+1.0,Greedy+history,43.33,2.02,40.98,1.56
+1.0,MarkMax,48.34,2.15,47.48,1.91
+1.0,Oracle (true hours),96.94,0.48,95.18,0.61
