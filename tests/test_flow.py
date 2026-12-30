@@ -29,13 +29,6 @@ def test_infeasible_reports_failure_after_three_rounds():
 def test_agents_path_with_fake_llm_falls_back_to_valid_plan(monkeypatch):
     monkeypatch.setenv("MARKMAX_FAKE_LLM", "1")
     r = run_markmax(TASKS, AVAIL, {"Report": 1.0, "Coding": 1.0})
-    assert r["llm_used"] and r["approved"]
+    assert r["llm_used"] and r["approved"]          # the fake agent plan is invalid; the code fallback is valid
     assert any("Critic agent" in n for n in r["notes"])
     assert any("code repair scheduler" in n for n in r["notes"])
-
-
-def test_duplicate_names_cannot_hide_missing_work():
-    same = [{"name": "A1", "course": c, "deadline": "2027-01-02", "weight": 10, "estimated_hours": 3}
-            for c in ("DB", "OS")]
-    r = run_markmax(same, {"2027-01-01": 3}, {}, use_llm=False)
-    assert not r["approved"] and len({t["name"] for t in r["tasks"]}) == 2

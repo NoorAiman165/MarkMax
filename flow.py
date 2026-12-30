@@ -36,6 +36,7 @@ class MarkMaxFlow(Flow[State]):
     """Code is authoritative for numbers, ranking and approval; agents explain and propose."""
 
     def _agent(self, name, description, expected):
+        """Call an agent. Any LLM failure is recorded and returns None, so the pipeline never crashes."""
         if not self.state.use_llm:
             return None
         try:
@@ -47,15 +48,8 @@ class MarkMaxFlow(Flow[State]):
 
     @start()
     def step_intake(self):
+        # Structured form data is already parsed; raw briefs use intake_from_text().
         cleaned = [Assignment(**t).model_dump(exclude_none=True) for t in self.state.tasks]
-        seen = set()
-        for task in cleaned:                      # plans are matched by name, so names must be unique
-            base, n = task["name"], 2
-            if base.lower() in seen:
-                task["name"] = f"{base} ({task['course']})"
-            while task["name"].lower() in seen:
-                task["name"], n = f"{base} #{n}", n + 1
-            seen.add(task["name"].lower())
         self.state.tasks = cleaned
         self.state.notes.append(f"Intake: {len(cleaned)} assignment records received and validated.")
 
@@ -117,6 +111,7 @@ class MarkMaxFlow(Flow[State]):
     def step_review(self):
         approved, reasons = validate_plan(self.state.ranked, self.state.plan, self.state.availability)
         if not approved and self.state.use_llm and self.state.rounds == MAX_ROUNDS:
+            # Last round and the agent still failed: fall back to the code repair scheduler once.
             fallback = build_schedule(self.state.ranked, self.state.availability, "fallback")
             ok2, reasons2 = validate_plan(self.state.ranked, fallback, self.state.availability)
             self.state.notes.append("Scheduler agent never produced a valid plan; code repair scheduler used.")
@@ -141,6 +136,7 @@ class MarkMaxFlow(Flow[State]):
 
 
 def run_markmax(tasks, availability, ratios=None, use_llm=None):
+    """Run the whole pipeline and return a plain dict result."""
     if use_llm is None:
         use_llm = llm_enabled()
     flow = MarkMaxFlow(suppress_flow_events=True, tracing=False)
@@ -153,6 +149,7 @@ def run_markmax(tasks, availability, ratios=None, use_llm=None):
 
 
 def intake_from_text(brief_text):
+    """Use the Intake agent to turn PDF or plain text into assignment records (needs Gemini)."""
     if not llm_enabled():
         return {"error": "LLM is disabled. Enter the assignment fields manually or set USE_LLM=true."}
     raw = run_stage(

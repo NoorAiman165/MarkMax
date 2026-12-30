@@ -1,4 +1,4 @@
-"""Chat logic for MarkMax."""
+"""Chat logic for MarkMax. Understands messages and calls the same code the old tabbed app used."""
 import re
 from datetime import date, timedelta
 
@@ -29,6 +29,7 @@ def table(rows):
     return ("table", rows)
 
 
+# ------------------------------------------------------------------ parsers (raise ValueError)
 def parse_date(s):
     s, today = s.strip().lower(), date.today()
     if s in ("today", "tomorrow"):
@@ -95,7 +96,7 @@ SLOTS = {
                      ("days", "For how many days? (1 to 30)", number(1, 30)),
                      ("start", "Starting when? (today, tomorrow, or a date)", future_date)],
     "log": [("assignment", "Which assignment did you work on?", None),
-            ("actual", "How many hours did it take in total, now that it is finished? (at least 0.1)", number(0.1))],
+            ("actual", "How many hours did it actually take? (at least 0.1)", number(0.1))],
     "delete": [("assignment", "Which assignment should I delete?", None),
                ("confirm", "Delete it? (yes/no)", yes_no)],
 }
@@ -104,10 +105,11 @@ SLOTS = {
 class ChatBot:
     def __init__(self, student_id):
         self.sid = student_id
-        self.pending = None
+        self.pending = None      # {"flow": str, "data": dict}
         self.last_result = None
-        self.queue = []
+        self.queue = []          # assignments from a PDF still to be asked about
 
+    # -------------------------------------------------------------- conversation
     def reply(self, message):
         msg = message.strip()
         low = msg.lower()
@@ -135,11 +137,11 @@ class ChatBot:
             return "delete"
         if has("history|previous|past runs"):
             return "history"
-        if has("add|new assignment|(?:create|new) (?:a )?(?:new )?(?:task|assignment)"):
+        if has("add|new assignment"):
             return "add"
         if has("log|actual|spent"):
             return "log"
-        if has(r"(?:\d\s*h|hrs?|hours?) (?:a day|per day|each day|every day|daily)"):
+        if has(r"(?:\d\s*h|hrs?|hours?) (?:a|per|each) day"):
             return "availability"
         if has("availability|available|free|can study"):
             return "show_availability" if has("show|list|what") else "availability"
@@ -160,7 +162,7 @@ class ChatBot:
             data = extract_json(GeminiLLM().call(prompt))
             return data.get("intent") or fallback, data.get("fields") or {}
         except Exception:
-            return fallback, {}
+            return fallback, {}      # same as the rest of MarkMax: fall back to code
 
     def _begin(self, flow, msg, fields):
         data = {}
@@ -220,6 +222,7 @@ class ChatBot:
             return [text("I couldn't use that answer. Try again, or type **cancel**.")] + self._next()
         return self._next()
 
+    # -------------------------------------------------------------- actions
     def _do_add(self, d):
         database.add_assignment(self.sid, d)
         saved = [text(f"Saved **{d['name']}** ({d['course']}), due {d['deadline']}, {d['weight']:g} marks, "
@@ -229,7 +232,7 @@ class ChatBot:
     def _ask_about_next(self):
         found = self.queue.pop(0)
         hints = {}
-        for key, _, parse in SLOTS["add"]:
+        for key, _, parse in SLOTS["add"]:       # keep only values that pass the normal checks
             if found.get(key) not in (None, ""):
                 try:
                     parse(str(found[key]))
@@ -306,6 +309,7 @@ class ChatBot:
         runs = database.recent_runs(self.sid)
         return [table(runs)] if runs else [text("No previous planning runs.")]
 
+    # -------------------------------------------------------------- PDF briefs
     def read_brief(self, brief):
         out, items = [("brief", brief)], []
         if not brief:
