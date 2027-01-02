@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS students (
     student_id BIGINT AUTO_INCREMENT PRIMARY KEY,
     student_name VARCHAR(120) NOT NULL,
     email VARCHAR(190) NULL UNIQUE,
+    password_hash VARCHAR(255) NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

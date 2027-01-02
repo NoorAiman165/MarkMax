@@ -105,9 +105,13 @@ SLOTS = {
 class ChatBot:
     def __init__(self, student_id):
         self.sid = student_id
+        self.use_llm = None
         self.pending = None      # {"flow": str, "data": dict}
         self.last_result = None
         self.queue = []          # assignments from a PDF still to be asked about
+
+    def _llm_enabled(self):
+        return llm_enabled() if self.use_llm is None else self.use_llm
 
     # -------------------------------------------------------------- conversation
     def reply(self, message):
@@ -120,7 +124,7 @@ class ChatBot:
             return self._answer(msg)
         intent = self._intent(low)
         fields = {}
-        if llm_enabled() and intent in (None, "add"):
+        if self._llm_enabled() and intent in (None, "add"):
             intent, fields = self._ask_llm(msg, intent)
         if intent in ("add", "availability", "log", "delete"):
             return self._begin(intent, msg, fields)
@@ -279,7 +283,12 @@ class ChatBot:
             return [text("Tell me your free study hours first, e.g. **3 hours a day for 7 days**.")]
         ratios = {a["task_type"]: database.history_ratio(self.sid, a["task_type"]) for a in open_tasks}
         keys = ("name", "course", "deadline", "weight", "task_type", "estimated_hours")
-        result = run_markmax([{k: a[k] for k in keys} for a in open_tasks], availability, ratios)
+        result = run_markmax(
+            [{k: a[k] for k in keys} for a in open_tasks],
+            availability,
+            ratios,
+            use_llm=self._llm_enabled(),
+        )
         run_id = database.save_planning_run(self.sid, result["status"], result["rounds"], result["plan"],
                                             "\n".join(result["notes"] + result["reasons"]))
         database.save_reviews(run_id, result["reviews"])
@@ -314,7 +323,7 @@ class ChatBot:
         out, items = [("brief", brief)], []
         if not brief:
             out.append(text("I found no selectable text (scanned PDFs need OCR), so I'll ask you instead."))
-        elif llm_enabled():
+        elif self._llm_enabled():
             try:
                 items = [a for a in intake_from_text(brief).get("assignments", []) if isinstance(a, dict)]
             except Exception as exc:

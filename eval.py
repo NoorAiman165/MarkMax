@@ -23,26 +23,43 @@ TYPES = ["Coding", "Report", "Research", "Study"]
 HIDDEN_BIAS = {"Coding": 1.6, "Report": 1.3, "Research": 1.45, "Study": 1.1}   # how much students under-estimate
 
 
-def make_semester(seed):
+def make_semester(
+    seed,
+    assignments=5,
+    free_time_scale=1.0,
+    unpredictability=10,
+    history_records=3,
+    semester_start=date(2026, 1, 1),
+):
     rng = random.Random(seed)
-    today = date(2026, 1, 1)
-    # three past records per type: this is the history the Estimator learns from
+    today = semester_start
+    uncertainty = max(0, min(float(unpredictability), 100)) / 100
     ratios = {}
     for t in TYPES:
-        est = [rng.uniform(2, 6) for _ in range(3)]
-        act = [e * HIDDEN_BIAS[t] * rng.uniform(0.9, 1.1) for e in est]
-        ratios[t] = sum(act) / sum(est)
+        estimates = [rng.uniform(2, 6) for _ in range(history_records)]
+        actual = [
+            estimate * HIDDEN_BIAS[t] * rng.uniform(max(0.25, 1 - uncertainty), 1 + uncertainty)
+            for estimate in estimates
+        ]
+        if estimates:
+            ratios[t] = sum(actual) / sum(estimates)
     tasks = []
-    for i in range(5):
+    for i in range(assignments):
         kind = rng.choice(TYPES)
         est = round(rng.uniform(1.5, 5), 2)
         tasks.append({
             "name": f"Assignment {i + 1}", "course": f"Course {i + 1}",
             "deadline": (today + timedelta(days=rng.randint(2, 7))).isoformat(),
             "weight": rng.randint(5, 30), "task_type": kind, "estimated_hours": est,
-            "true_hours": round(est * HIDDEN_BIAS[kind] * rng.uniform(0.9, 1.1), 2),
+            "true_hours": round(
+                est * HIDDEN_BIAS[kind] * rng.uniform(max(0.25, 1 - uncertainty), 1 + uncertainty), 2
+            ),
         })
-    availability = {(today + timedelta(days=d)).isoformat(): round(rng.uniform(2.5, 5) * 4) / 4 for d in range(8)}
+    availability = {
+        (today + timedelta(days=d)).isoformat():
+            round(rng.uniform(2.5, 5) * free_time_scale * 4) / 4
+        for d in range(8)
+    }
     return tasks, availability, ratios
 
 
@@ -63,6 +80,100 @@ def believed(tasks, ratios=None):
     """What the planner thinks each task needs (estimate, or estimate x learned ratio)."""
     return [dict(t, realistic_hours=round(t["estimated_hours"] * (ratios or {}).get(t["task_type"], 1.0), 2))
             for t in tasks]
+
+
+def simulate_semesters(
+    runs,
+    free_time_scale=1.0,
+    assignments=5,
+    unpredictability=10,
+    history_records=3,
+    semester_start=None,
+):
+    """Compare the planners on deterministic synthetic semesters without using an LLM or database."""
+    names = [
+        "No history (baseline)",
+        "Deadline first + history",
+        "MarkMax",
+        "Perfect knowledge (upper limit)",
+    ]
+    totals = {name: [0.0, 0.0, 0.0] for name in names}
+    students = []
+    start = semester_start or date.today()
+
+    for index in range(runs):
+        tasks, availability, ratios = make_semester(
+            1000 + index,
+            assignments=assignments,
+            free_time_scale=free_time_scale,
+            unpredictability=unpredictability,
+            history_records=history_records,
+            semester_start=start,
+        )
+        baseline_tasks = believed(tasks)
+        history_tasks = believed(tasks, ratios)
+        perfect_tasks = [
+            dict(task, realistic_hours=task["true_hours"])
+            for task in tasks
+        ]
+        plans = {
+            names[0]: build_schedule(baseline_tasks, availability),
+            names[1]: build_schedule(history_tasks, availability),
+        }
+        markmax = run_markmax(tasks, availability, ratios, use_llm=False)
+        plans[names[2]] = markmax["plan"]
+        plans[names[3]] = build_schedule(perfect_tasks, availability)
+
+        outcomes = {}
+        for name, plan in plans.items():
+            believed_tasks = baseline_tasks if name == names[0] else history_tasks
+            if name == names[3]:
+                believed_tasks = perfect_tasks
+            task_success, marks_secured, feasible = score(
+                plan, tasks, availability, believed_tasks
+            )
+            outcome = {
+                "Planner": name,
+                "Marks secured (%)": round(marks_secured * 100, 1),
+                "Tasks completed (%)": round(task_success * 100, 1),
+                "Plans passing validator (%)": round(feasible * 100, 1),
+            }
+            outcomes[name] = outcome
+            totals[name][0] += outcome["Marks secured (%)"]
+            totals[name][1] += outcome["Tasks completed (%)"]
+            totals[name][2] += outcome["Plans passing validator (%)"]
+
+        students.append({
+            "number": index + 1,
+            "tasks": [
+                {
+                    "Assignment": task["name"],
+                    "Course": task["course"],
+                    "Task type": task["task_type"],
+                    "Deadline": task["deadline"],
+                    "Marks": task["weight"],
+                    "Estimate (h)": task["estimated_hours"],
+                    "Actual effort (h)": task["true_hours"],
+                    "History estimate (h)": round(
+                        task["estimated_hours"] * ratios.get(task["task_type"], 1.0), 2
+                    ),
+                }
+                for task in tasks
+            ],
+            "outcomes": list(outcomes.values()),
+            "availability": availability,
+        })
+
+    summary = [
+        {
+            "Planner": name,
+            "Marks secured (%)": round(totals[name][0] / runs, 1),
+            "Tasks completed (%)": round(totals[name][1] / runs, 1),
+            "Plans passing validator (%)": round(totals[name][2] / runs, 1),
+        }
+        for name in names
+    ]
+    return {"summary": summary, "students": students}
 
 
 def main():

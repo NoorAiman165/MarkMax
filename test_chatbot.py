@@ -70,6 +70,43 @@ def test_full_conversation(bot):
     assert not db.a
 
 
+def test_assistant_plan_respects_explicit_local_mode_even_if_env_enables_gemini(bot, monkeypatch):
+    bot, db = bot
+    tomorrow = (date.today()).isoformat()
+    db.a.append({
+        "assignment_id": 1,
+        "name": "Lab",
+        "course": "DB",
+        "deadline": tomorrow,
+        "weight": 10,
+        "task_type": "Coding",
+        "estimated_hours": 2,
+    })
+    db.av[tomorrow] = 3
+    monkeypatch.setenv("USE_LLM", "true")
+    calls = []
+
+    def fake_run_markmax(tasks, availability, ratios, use_llm=None):
+        calls.append(use_llm)
+        return {
+            "approved": True,
+            "status": "approved",
+            "rounds": 1,
+            "tasks": [],
+            "plan": [],
+            "reasons": [],
+            "reviews": [],
+            "notes": [],
+            "llm_used": bool(use_llm),
+        }
+
+    monkeypatch.setattr(chatbot, "run_markmax", fake_run_markmax)
+    bot.use_llm = False
+    say(bot, "generate plan")
+
+    assert calls == [False]
+
+
 def test_bad_answer_is_asked_again_and_cancel(bot):
     bot, db = bot
     out = say(bot, "add assignment", "Lab", "DB", "2000-01-01")

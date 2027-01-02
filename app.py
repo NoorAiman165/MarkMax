@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 import database  # noqa: E402
+import ui  # noqa: E402
 from agents import llm_enabled  # noqa: E402
 from flow import intake_from_text, run_markmax  # noqa: E402
 from pdf_reader import extract_pdf_text  # noqa: E402
@@ -14,18 +15,27 @@ from pdf_reader import extract_pdf_text  # noqa: E402
 TASK_TYPES = ["Coding", "Report", "Research", "Presentation", "Study", "Other"]
 
 st.set_page_config(page_title="MarkMax", page_icon="📚", layout="wide")
-st.title("📚 MarkMax")
+ui.setup()
+
+if not st.session_state.get("_database_ready"):
+    try:
+        database.initialize_database()
+        st.session_state["_database_ready"] = True
+    except Exception as exc:
+        st.error("Could not connect to MySQL. Check that MySQL Server is running and that .env has the right "
+                 "password. You can test the connection with: python check_setup.py")
+        st.code(str(exc))
+        st.stop()
+
+user = ui.require_auth(database)
+if user is None:
+    st.stop()
+student_id = user["student_id"]
+
+st.title("MarkMax", icon=":material/menu_book:")
 st.caption("Multi-agent assignment prioritisation and deadline-aware study planning")
 
-try:
-    database.initialize_database()
-    student_id = database.get_or_create_student("MarkMax Student")
-except Exception as exc:
-    st.error("Could not connect to MySQL. Check that MySQL Server is running and that .env has the right "
-             "password. You can test the connection with: python check_setup.py")
-    st.code(str(exc))
-    st.stop()
-
+ui.account_sidebar(user)
 with st.sidebar:
     st.header("Configuration")
     st.write("Database: MySQL")

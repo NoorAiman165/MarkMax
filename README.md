@@ -3,6 +3,17 @@
 MarkMax ranks a student's assignments by expected marks per hour of effort, corrects optimistic time
 estimates with the student's own history, and builds a deadline-safe study plan.
 
+## Student accounts
+Create an account with your name, university email, and a password when you first open MarkMax.
+Each account has its own assignments, availability, study history, and planning runs. Passwords
+are stored as salted PBKDF2 hashes. Existing student records remain in the database; records created
+by the old shared demo profile are not automatically assigned to a new account.
+
+## Interactive simulation
+Open **Simulation** in the Streamlit app to compare four planners on synthetic semesters. The controls
+adjust available study time, assignment count, effort uncertainty, and history size. Results are
+algorithmic simulations only—not real-student findings or Gemini evaluations.
+
 ## How it works
 Five CrewAI agents (Intake, Estimator, Prioritiser, Scheduler, Critic) run inside a CrewAI Flow:
 
@@ -29,7 +40,7 @@ pdf_reader.py | app.py (Streamlit) | demo.py | eval.py | check_setup.py | schema
     python -m pytest              (tests, no MySQL or Gemini needed)
     python demo.py                (needs MySQL; use `python demo.py --no-db` without it)
     python eval.py 30             (simulation; no MySQL, no Gemini)
-    streamlit run app.py
+    streamlit run chat_app.py
 
 ## Gemini (optional)
 Create a key at https://aistudio.google.com/apikey, then in `.env` set `GEMINI_API_KEY=...` and `USE_LLM=true`.

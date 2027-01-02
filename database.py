@@ -4,6 +4,9 @@ from contextlib import contextmanager
 
 import mysql.connector
 from dotenv import load_dotenv
+from mysql.connector import errorcode
+
+from auth import DUMMY_PASSWORD_HASH, normalize_email, verify_password
 
 load_dotenv()
 
@@ -48,6 +51,7 @@ def initialize_database():
             student_id BIGINT AUTO_INCREMENT PRIMARY KEY,
             student_name VARCHAR(120) NOT NULL,
             email VARCHAR(190) NULL UNIQUE,
+            password_hash VARCHAR(255) NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )""",
         """CREATE TABLE IF NOT EXISTS assignments (
@@ -113,6 +117,9 @@ def initialize_database():
         cur = conn.cursor()
         for statement in statements:
             cur.execute(statement)
+        cur.execute("SHOW COLUMNS FROM students LIKE 'password_hash'")
+        if not cur.fetchone():
+            cur.execute("ALTER TABLE students ADD COLUMN password_hash VARCHAR(255) NULL")
         cur.close()
 
 
@@ -139,6 +146,42 @@ def get_or_create_student(name="Student", email=None):
         student_id = cur.lastrowid
         cur.close()
         return student_id
+
+
+def create_student_account(name, email, password_hash):
+    try:
+        with get_connection() as conn:
+            cur = conn.cursor()
+            cur.execute(
+                "INSERT INTO students(student_name,email,password_hash) VALUES(%s,%s,%s)",
+                (name.strip(), normalize_email(email), password_hash),
+            )
+            student_id = cur.lastrowid
+            cur.close()
+            return student_id
+    except mysql.connector.IntegrityError as exc:
+        if exc.errno == errorcode.ER_DUP_ENTRY:
+            return None
+        raise
+
+
+def authenticate_student(email, password):
+    with get_connection() as conn:
+        cur = conn.cursor(dictionary=True)
+        cur.execute(
+            "SELECT student_id,student_name,password_hash FROM students WHERE email=%s",
+            (normalize_email(email),),
+        )
+        student = cur.fetchone()
+        cur.close()
+
+    if student is None:
+        verify_password(password, DUMMY_PASSWORD_HASH)
+        return None
+    stored_hash = student["password_hash"] or DUMMY_PASSWORD_HASH
+    if not verify_password(password, stored_hash) or not student["password_hash"]:
+        return None
+    return {"student_id": student["student_id"], "student_name": student["student_name"]}
 
 
 def add_assignment(student_id, task):
